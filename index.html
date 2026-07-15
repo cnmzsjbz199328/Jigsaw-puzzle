@@ -25,30 +25,6 @@
 </div>
 
 <div class="app">
-  <header class="top">
-    <div>
-      <h1>Puzzle Plaza <span class="logo-piece">🧩</span></h1>
-      <div class="sub">Upload a picture · we cut it into jigsaw pieces · drag to solve</div>
-    </div>
-    <div class="sub" id="img-name">No picture selected yet</div>
-  </header>
-
-  <div class="toolbar">
-    <label class="upload-btn" for="file-input">📁 Choose a Picture</label>
-    <input type="file" id="file-input" accept="image/*">
-
-    <label>Difficulty</label>
-    <select id="difficulty"></select>
-
-    <button id="regen-btn" class="primary" disabled>🔀 Shuffle Again</button>
-    <button id="peek-btn" disabled>👀 Hold to Peek</button>
-    <button id="hint-btn" class="toggle on" aria-pressed="true" disabled>💡 Hints: On</button>
-
-    <div class="spacer"></div>
-    <div class="stat">⏱ <b id="timer">00:00</b></div>
-    <div class="stat">🧩 <b id="progress">0 / 0</b></div>
-  </div>
-
   <div class="layout">
     <div>
       <div class="stage-wrap" id="stage-wrap">
@@ -63,21 +39,31 @@
     </div>
 
     <div class="sidebar">
+      <div class="toolbar">
+        <label class="upload-btn" for="file-input">📁 Choose a Picture</label>
+        <input type="file" id="file-input" accept="image/*">
+
+        <div class="field">
+          <label for="difficulty">Difficulty</label>
+          <select id="difficulty"></select>
+        </div>
+
+        <button id="regen-btn" class="primary" disabled>🔀 Shuffle Again</button>
+        <button id="peek-btn" disabled>👀 Hold to Peek</button>
+        <button id="hint-btn" class="toggle on" aria-pressed="true" disabled>💡 Hints: On</button>
+
+        <div class="stats-row">
+          <div class="stat">⏱ <b id="timer">00:00</b></div>
+          <div class="stat">🧩 <b id="progress">0 / 0</b></div>
+        </div>
+      </div>
+
       <div class="pin-card">
         <h3>Reference Photo</h3>
         <div class="frame" id="ref-frame">
           <img id="ref-img" alt="Reference" style="display:none;">
         </div>
         <div class="cap" id="ref-cap">Appears after you upload</div>
-      </div>
-      <div class="tips">
-        <h3>💡 Tips</h3>
-        <ul>
-          <li>Pieces live in the tray on the right — drag them onto the board</li>
-          <li>On a touchscreen, <b>press and hold</b> a tray piece to pick it up; swipe to scroll the tray</li>
-          <li>With Hints on, correctly joined pieces lose their seam</li>
-          <li>Click the reference photo to zoom in</li>
-        </ul>
       </div>
     </div>
   </div>

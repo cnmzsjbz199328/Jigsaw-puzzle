@@ -14,7 +14,6 @@ export function initToolbar(bus) {
   const hintBtn = document.getElementById('hint-btn');
   const timerEl = document.getElementById('timer');
   const progressEl = document.getElementById('progress');
-  const imgNameEl = document.getElementById('img-name');
 
   let totalPieces = 0;
   let hintOn = DEFAULT_HINT_MODE;
@@ -30,10 +29,10 @@ export function initToolbar(bus) {
     if (!file) return;
     try {
       const { image, dataUrl, name } = await loadImageFromFile(file);
-      imgNameEl.textContent = name;
       bus.emit('image:loaded', { image, dataUrl, fileName: name });
     } catch (err) {
-      imgNameEl.textContent = `⚠️ ${err.message}`;
+      // 读图失败时文件名区域会显示错误提示（参考图卡片的 caption）
+      bus.emit('image:error', { message: err.message });
     }
   });
 

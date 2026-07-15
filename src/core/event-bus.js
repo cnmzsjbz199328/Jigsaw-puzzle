@@ -4,6 +4,7 @@
  *
  * 事件一览（约定）：
  *   image:loaded            { image, dataUrl, fileName }  图片读取并解码完成
+ *   image:error             { message }                   图片读取失败
  *   difficulty:changed      -                             难度选择变化
  *   puzzle:rebuild-requested -                            用户点击"重新打散"
  *   puzzle:created          { totalPieces }               新一局拼图已生成

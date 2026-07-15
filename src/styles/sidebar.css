@@ -53,17 +53,3 @@
   color:var(--ink-soft);
   word-break:break-all;
 }
-
-.tips{
-  background:var(--mint-soft);
-  border:var(--card-border);
-  border-radius:var(--radius-sm);
-  box-shadow:var(--card-shadow-sm);
-  padding:16px 18px;
-  font-size:13.5px;
-  font-weight:600;
-  line-height:1.7;
-  color:var(--ink);
-}
-.tips h3{ font-size:16px; margin-bottom:8px; }
-.tips ul{ margin:0; padding-left:18px; }

@@ -17,6 +17,10 @@ export function initSidebar(bus) {
     refCap.textContent = fileName;
   });
 
+  bus.on('image:error', ({ message }) => {
+    refCap.textContent = `⚠️ ${message}`;
+  });
+
   refFrame.addEventListener('click', () => {
     if (!imageSrc) return;
     lightboxImg.src = imageSrc;

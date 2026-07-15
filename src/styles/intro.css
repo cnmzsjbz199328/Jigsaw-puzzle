@@ -37,6 +37,10 @@
   animation:wiggle 2s ease-in-out infinite;
   margin-bottom:8px;
 }
+@keyframes wiggle{
+  0%,100%{ transform:rotate(-8deg); }
+  50%{ transform:rotate(10deg) translateY(-3px); }
+}
 .intro-card h1{
   font-size:clamp(30px, 4.5vw, 44px);
   font-weight:700;
