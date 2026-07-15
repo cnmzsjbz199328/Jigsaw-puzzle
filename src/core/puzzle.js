@@ -17,6 +17,8 @@ export class PuzzleController {
   #tray = null;
   #layer = null;
   #hintMode = DEFAULT_HINT_MODE;
+  #snapBase = null; // 虚线框内左上块的解位置锚点
+  #solvedOffsets = null; // piece.id -> 相对拼板左上块的解位置偏移
 
   constructor({ containerId, bus }) {
     this.#containerId = containerId;
@@ -66,12 +68,24 @@ export class PuzzleController {
       maxPiecesCount: { x: cols, y: rows },
     });
 
-    this.#canvas.adjustImagesToPuzzleHeight();
+    this.#applyCoverImage();
     this.#canvas.autogenerate({
       horizontalPiecesCount: cols,
       verticalPiecesCount: rows,
       insertsGenerator: headbreaker.generators.flipflop,
     });
+
+    // 此刻各块还在 autogenerate 的解位置上：记录相对拼板左上块的偏移，
+    // 供「连接后吸附进虚线框」换算目标坐标
+    {
+      const pieces = this.#canvas.puzzle.pieces;
+      const minX = Math.min(...pieces.map((p) => p.centralAnchor.x));
+      const minY = Math.min(...pieces.map((p) => p.centralAnchor.y));
+      this.#solvedOffsets = new Map(
+        pieces.map((p) => [p.id, { x: p.centralAnchor.x - minX, y: p.centralAnchor.y - minY }])
+      );
+      this.#snapBase = { x: layout.targetFrame.x + d / 2, y: layout.targetFrame.y + d / 2 };
+    }
 
     this.#layer = this.#canvas.puzzle.pieces[0]
       ? this.#canvas.getFigure(this.#canvas.puzzle.pieces[0]).group.getLayer()
@@ -89,6 +103,19 @@ export class PuzzleController {
     this.#wireEvents();
     this.#emitProgress();
     this.#bus.emit('puzzle:created', { totalPieces: this.#canvas.puzzle.pieces.length });
+
+    window.__ppCanvas = this.#canvas; // 调试/自动化测试钩子
+  }
+
+  /** 测试辅助：各块当前位置与解位置信息 */
+  debugPieces() {
+    return this.#canvas.puzzle.pieces.map((p) => ({
+      id: p.id,
+      x: p.centralAnchor.x,
+      y: p.centralAnchor.y,
+      solvedOffset: this.#solvedOffsets.get(p.id),
+      connected: p.connected,
+    }));
   }
 
   // ---- 事件接线 ----
@@ -110,7 +137,9 @@ export class PuzzleController {
     this.#layer.on('dragend', () => {
       const tray = this.#tray;
       setTimeout(() => {
-        if (tray === this.#tray) tray.handleDragEnd();
+        if (tray !== this.#tray) return;
+        this.#snapClusters();
+        tray.handleDragEnd();
       }, 0);
     });
 
@@ -122,6 +151,70 @@ export class PuzzleController {
     const pieces = this.#canvas.puzzle.pieces;
     const connected = pieces.filter((p) => p.connected).length;
     this.#bus.emit('puzzle:progress', { connected, total: pieces.length });
+  }
+
+  // ---- 图片适配与吸附 ----
+
+  /**
+   * 图片按「覆盖」方式适配拼板：短的一轴撑满、长的一轴居中裁剪。
+   * 若只按高度适配，竖图缩放后铺不满拼板宽度，Konva 图案填充会平铺重复，
+   * 画面里就会出现第二份图。
+   */
+  #applyCoverImage() {
+    const board = this.#canvas.puzzleDiameter;
+    const img = this.#canvas.imageMetadata.content;
+    if (board.x / img.width >= board.y / img.height) {
+      this.#canvas.adjustImagesToPuzzleWidth();
+    } else {
+      this.#canvas.adjustImagesToPuzzleHeight();
+    }
+    // 包一层 adjuster：把溢出拼板的那一轴回移一半，实现居中裁剪
+    const base = this.#canvas._imageAdjuster;
+    this.#canvas._imageAdjuster = (m0) => {
+      const m = base(m0);
+      return {
+        content: m.content,
+        scale: m.scale,
+        offset: {
+          x: m.offset.x + Math.max(0, m.content.width * m.scale - board.x) / 2,
+          y: m.offset.y + Math.max(0, m.content.height * m.scale - board.y) / 2,
+        },
+      };
+    };
+  }
+
+  /**
+   * 把每个已连接的簇吸附到虚线框内的解位置：拼上的部分始终居中、
+   * 远离托盘和画布边缘，避免移动端误触；虚线框成为真正的拼装区。
+   * 判胜是相对位置校验（attachSolvedValidator），吸附不影响结果。
+   */
+  #snapClusters() {
+    const seen = new Set();
+    let moved = false;
+    this.#canvas.puzzle.pieces.forEach((p) => {
+      if (!p.connected || seen.has(p.id)) return;
+      // 收集 p 所在的整簇
+      const stack = [p];
+      while (stack.length) {
+        const q = stack.pop();
+        if (seen.has(q.id)) continue;
+        seen.add(q.id);
+        q.presentConnections.forEach((c) => stack.push(c));
+      }
+      const off = this.#solvedOffsets.get(p.id);
+      const dx = this.#snapBase.x + off.x - p.centralAnchor.x;
+      const dy = this.#snapBase.y + off.y - p.centralAnchor.y;
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+        p.push(dx, dy); // push 连带整簇一起移动
+        moved = true;
+      }
+    });
+    if (moved) {
+      // 吸附后相邻的簇就地合并，并检查是否已完成
+      this.#canvas.puzzle.autoconnect();
+      this.#canvas.puzzle.validate();
+      this.#canvas.redraw();
+    }
   }
 
   // ---- 提示模式：缝隙显隐 ----

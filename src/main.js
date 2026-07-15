@@ -28,6 +28,7 @@ const toolbar = initToolbar(bus);
 const stage = initStage(bus);
 
 const puzzle = new PuzzleController({ containerId: 'puzzle-canvas', bus });
+window.__pp = puzzle; // 调试/自动化测试钩子
 const timer = createTimer((seconds) => bus.emit('timer:tick', seconds));
 
 bus.on('image:loaded', ({ image }) => {
