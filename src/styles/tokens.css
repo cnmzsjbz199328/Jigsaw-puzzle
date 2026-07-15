@@ -1,0 +1,42 @@
+/* 设计令牌：糖果色活泼主题 */
+:root{
+  --ink:#33284b;
+  --ink-soft:rgba(51,40,75,0.6);
+  --paper:#fffdf8;
+  --pink:#ff6b9d;
+  --pink-soft:#ffd3e2;
+  --yellow:#ffd93d;
+  --yellow-soft:#fff3c4;
+  --mint:#4ecdc4;
+  --mint-soft:#d7f5f2;
+  --blue:#4d96ff;
+  --blue-soft:#dcebff;
+  --purple:#9b5de5;
+  --purple-soft:#f0e6ff;
+
+  --card-border:3px solid var(--ink);
+  --card-shadow:6px 6px 0 var(--ink);
+  --card-shadow-sm:4px 4px 0 var(--ink);
+  --radius:18px;
+  --radius-sm:12px;
+}
+
+*{ box-sizing:border-box; }
+
+html,body{
+  margin:0;
+  min-height:100%;
+  font-family:'Nunito',sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(rgba(155,93,229,0.14) 2.5px, transparent 2.5px),
+    linear-gradient(160deg,#ffe9f2,#e6f2ff 55%,#fff6d9);
+  background-size:26px 26px, auto;
+  background-attachment:fixed;
+}
+
+h1,h2,h3{ font-family:'Fredoka',sans-serif; margin:0; }
+
+button{
+  font-family:'Nunito',sans-serif;
+}

@@ -1,0 +1,19 @@
+{
+  "name": "jigsaw-puzzle",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "拼图工坊 · 上传图片，动手拼一拼",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "vite build && wrangler deploy"
+  },
+  "dependencies": {
+    "headbreaker": "^3.0.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

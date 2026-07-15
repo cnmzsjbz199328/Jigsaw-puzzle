@@ -1,0 +1,8 @@
+// Cloudflare Workers 静态站点部署配置（wrangler deploy）
+{
+  "name": "puzzle-plaza",
+  "compatibility_date": "2026-07-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}

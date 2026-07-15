@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Puzzle Plaza · Turn any picture into a jigsaw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- 开场欢迎屏，点击 Let's Play 后淡出 -->
+<div class="intro" id="intro">
+  <span class="float-piece p1">🧩</span>
+  <span class="float-piece p2">🧩</span>
+  <span class="float-piece p3">🎨</span>
+  <span class="float-piece p4">✨</span>
+  <span class="float-piece p5">🧩</span>
+  <div class="intro-card">
+    <div class="intro-emoji">🧩</div>
+    <h1>Welcome to Puzzle Plaza!</h1>
+    <p>Turn any picture you love into a jigsaw puzzle,<br>then drag the pieces back together.</p>
+    <button id="intro-start">Let's Play! 🎉</button>
+  </div>
+</div>
+
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>Puzzle Plaza <span class="logo-piece">🧩</span></h1>
+      <div class="sub">Upload a picture · we cut it into jigsaw pieces · drag to solve</div>
+    </div>
+    <div class="sub" id="img-name">No picture selected yet</div>
+  </header>
+
+  <div class="toolbar">
+    <label class="upload-btn" for="file-input">📁 Choose a Picture</label>
+    <input type="file" id="file-input" accept="image/*">
+
+    <label>Difficulty</label>
+    <select id="difficulty"></select>
+
+    <button id="regen-btn" class="primary" disabled>🔀 Shuffle Again</button>
+    <button id="peek-btn" disabled>👀 Hold to Peek</button>
+
+    <div class="spacer"></div>
+    <div class="stat">⏱ <b id="timer">00:00</b></div>
+    <div class="stat">🧩 <b id="progress">0 / 0</b></div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="stage-wrap" id="stage-wrap">
+        <div id="puzzle-canvas"></div>
+        <div class="empty-state" id="empty-state">
+          <div class="icon">🖼️</div>
+          <div>No picture yet! Pick a photo you love and we'll turn it into a puzzle.</div>
+          <div class="drop">Any common image format works — landscape photos with lots of detail are the most fun</div>
+        </div>
+        <div class="solved-banner" id="solved-banner">🎉 You did it! Time: <span id="solved-time"></span></div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="pin-card">
+        <h3>Reference Photo</h3>
+        <div class="frame" id="ref-frame">
+          <img id="ref-img" alt="Reference" style="display:none;">
+        </div>
+        <div class="cap" id="ref-cap">Appears after you upload</div>
+      </div>
+      <div class="tips">
+        <h3>💡 Tips</h3>
+        <ul>
+          <li>Drag loose pieces around — they snap when close to a match</li>
+          <li>Click the reference photo to zoom in</li>
+          <li>Higher difficulty = more, smaller pieces</li>
+          <li>A big screen (laptop or tablet) makes it easier to see every piece</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <img id="lightbox-img" alt="Zoomed reference">
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

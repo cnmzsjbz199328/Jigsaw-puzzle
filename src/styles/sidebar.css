@@ -1,0 +1,69 @@
+.sidebar{ position:sticky; top:24px; }
+
+.pin-card{
+  background:var(--paper);
+  color:var(--ink);
+  padding:14px 14px 20px;
+  border:var(--card-border);
+  border-radius:var(--radius-sm);
+  box-shadow:var(--card-shadow-sm);
+  transform:rotate(1.5deg);
+  position:relative;
+  margin-bottom:20px;
+}
+.pin-card::before{
+  content:"";
+  position:absolute;
+  top:-12px; left:50%;
+  transform:translateX(-50%) rotate(-5deg);
+  width:52px; height:22px;
+  background:var(--pink-soft);
+  border:2px solid var(--ink);
+  border-radius:4px;
+}
+.pin-card h3{
+  font-size:14px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  color:var(--ink-soft);
+  margin-bottom:10px;
+  text-align:center;
+}
+.pin-card .frame{
+  background:var(--purple-soft);
+  border:2px solid var(--ink);
+  border-radius:8px;
+  padding:5px;
+  cursor:zoom-in;
+}
+.pin-card img{
+  display:block;
+  width:100%;
+  height:auto;
+  max-height:260px;
+  object-fit:contain;
+  border-radius:5px;
+}
+.pin-card .cap{
+  text-align:center;
+  font-size:13px;
+  font-weight:700;
+  margin-top:10px;
+  color:var(--ink-soft);
+  word-break:break-all;
+}
+
+.tips{
+  background:var(--mint-soft);
+  border:var(--card-border);
+  border-radius:var(--radius-sm);
+  box-shadow:var(--card-shadow-sm);
+  padding:16px 18px;
+  font-size:13.5px;
+  font-weight:600;
+  line-height:1.7;
+  color:var(--ink);
+}
+.tips h3{ font-size:16px; margin-bottom:8px; }
+.tips ul{ margin:0; padding-left:18px; }

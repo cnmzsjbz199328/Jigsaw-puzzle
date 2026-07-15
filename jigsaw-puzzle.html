@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拼图工坊 · 上传图片，动手拼一拼</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://flbulgarelli.github.io/headbreaker/js/headbreaker.js"></script>
+<style>
+  :root{
+    --wood-dark:#3d2b1f;
+    --wood:#5c4130;
+    --wood-light:#7a5a3f;
+    --felt:#25463b;
+    --felt-light:#2f5647;
+    --brass:#c9a15a;
+    --brass-bright:#e0bd7d;
+    --cream:#f3ead9;
+    --ink:#241c14;
+    --paper:#faf6ec;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;
+    min-height:100%;
+    font-family:'Inter',sans-serif;
+    color:var(--cream);
+    background:
+      repeating-linear-gradient(100deg, rgba(0,0,0,0.06) 0px, rgba(0,0,0,0.06) 2px, transparent 2px, transparent 6px),
+      linear-gradient(160deg, var(--wood-dark), var(--wood) 55%, var(--wood-light));
+    background-attachment:fixed;
+  }
+  h1,h2,h3{ font-family:'Fraunces', serif; margin:0; }
+
+  .app{
+    max-width:1400px;
+    margin:0 auto;
+    padding:28px 32px 60px;
+  }
+
+  header.top{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:20px;
+    margin-bottom:24px;
+    padding-bottom:18px;
+    border-bottom:1px solid rgba(243,234,217,0.18);
+  }
+  header.top h1{
+    font-size:clamp(28px, 3vw, 40px);
+    font-weight:600;
+    letter-spacing:0.3px;
+  }
+  header.top .sub{
+    font-size:13px;
+    color:rgba(243,234,217,0.55);
+    letter-spacing:0.5px;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 300px;
+    gap:28px;
+    align-items:start;
+  }
+  @media (max-width:960px){
+    .layout{ grid-template-columns:1fr; }
+    .sidebar{ position:static !important; order:-1; }
+  }
+
+  /* ---- toolbar ---- */
+  .toolbar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    align-items:center;
+    background:rgba(0,0,0,0.18);
+    border:1px solid rgba(243,234,217,0.12);
+    border-radius:10px;
+    padding:14px 18px;
+    margin-bottom:20px;
+  }
+  .toolbar label{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:rgba(243,234,217,0.6);
+    margin-right:8px;
+  }
+  .toolbar select, .toolbar button, .upload-btn{
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    font-weight:500;
+    border-radius:7px;
+    border:1px solid rgba(243,234,217,0.25);
+    background:rgba(243,234,217,0.08);
+    color:var(--cream);
+    padding:9px 14px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .toolbar select:hover, .toolbar button:hover, .upload-btn:hover{
+    background:rgba(243,234,217,0.18);
+    border-color:var(--brass);
+  }
+  .toolbar button.primary{
+    background:var(--brass);
+    color:var(--ink);
+    border-color:var(--brass);
+    font-weight:700;
+  }
+  .toolbar button.primary:hover{ background:var(--brass-bright); }
+  .toolbar button:disabled{ opacity:0.4; cursor:not-allowed; }
+  .toolbar .spacer{ flex:1; }
+  .toolbar .stat{
+    font-size:13px;
+    color:rgba(243,234,217,0.75);
+    display:flex;
+    gap:6px;
+    align-items:center;
+  }
+  .toolbar .stat b{ color:var(--brass-bright); font-variant-numeric:tabular-nums; }
+
+  /* ---- puzzle stage ---- */
+  .stage-wrap{
+    position:relative;
+    background:
+      radial-gradient(ellipse at top left, rgba(255,255,255,0.05), transparent 60%),
+      repeating-linear-gradient(45deg, rgba(0,0,0,0.05) 0 2px, transparent 2px 5px),
+      linear-gradient(160deg, var(--felt-light), var(--felt));
+    border-radius:14px;
+    border:10px solid var(--wood-dark);
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.45), 0 12px 30px rgba(0,0,0,0.35);
+    padding:14px;
+    min-height:420px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:auto;
+  }
+  #puzzle-canvas{ margin:0 auto; }
+  #puzzle-canvas canvas{ border-radius:6px; }
+
+  .empty-state{
+    text-align:center;
+    color:rgba(243,234,217,0.55);
+    padding:60px 30px;
+  }
+  .empty-state .icon{ font-size:44px; margin-bottom:14px; opacity:0.8; }
+  .empty-state .drop{
+    display:inline-block;
+    margin-top:18px;
+    padding:12px 22px;
+    border:2px dashed rgba(243,234,217,0.35);
+    border-radius:10px;
+    font-size:13px;
+  }
+
+  .solved-banner{
+    position:absolute;
+    top:18px; left:50%;
+    transform:translateX(-50%) translateY(-140%);
+    background:var(--brass);
+    color:var(--ink);
+    font-weight:700;
+    font-family:'Fraunces',serif;
+    font-size:18px;
+    padding:12px 26px;
+    border-radius:9px;
+    box-shadow:0 10px 24px rgba(0,0,0,0.35);
+    transition:transform .5s cubic-bezier(.2,1.4,.4,1);
+    z-index:5;
+  }
+  .solved-banner.show{ transform:translateX(-50%) translateY(0); }
+
+  /* ---- sidebar (reference photo) ---- */
+  .sidebar{ position:sticky; top:24px; }
+  .pin-card{
+    background:var(--paper);
+    color:var(--ink);
+    padding:14px 14px 20px;
+    border-radius:2px;
+    box-shadow:0 14px 26px rgba(0,0,0,0.4);
+    transform:rotate(1.3deg);
+    position:relative;
+    margin-bottom:18px;
+  }
+  .pin-card::before{
+    content:"";
+    position:absolute;
+    top:-10px; left:50%;
+    transform:translateX(-50%) rotate(-6deg);
+    width:46px; height:20px;
+    background:rgba(224,189,125,0.85);
+    box-shadow:0 2px 4px rgba(0,0,0,0.3);
+  }
+  .pin-card h3{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:#6b5b45;
+    margin-bottom:10px;
+    text-align:center;
+  }
+  .pin-card .frame{
+    background:#1c1c1c;
+    padding:6px;
+    cursor:zoom-in;
+  }
+  .pin-card img{
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:260px;
+    object-fit:contain;
+    background:#111;
+  }
+  .pin-card .cap{
+    text-align:center;
+    font-family:'Fraunces',serif;
+    font-size:14px;
+    margin-top:10px;
+    color:#4a3d2c;
+  }
+
+  .tips{
+    background:rgba(0,0,0,0.18);
+    border:1px solid rgba(243,234,217,0.12);
+    border-radius:10px;
+    padding:16px 18px;
+    font-size:13px;
+    line-height:1.7;
+    color:rgba(243,234,217,0.75);
+  }
+  .tips h3{ font-size:14px; color:var(--brass-bright); margin-bottom:8px; }
+  .tips ul{ margin:0; padding-left:18px; }
+
+  input[type=file]{ display:none; }
+
+  /* lightbox */
+  .lightbox{
+    position:fixed; inset:0;
+    background:rgba(10,8,5,0.88);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+    cursor:zoom-out;
+    padding:40px;
+  }
+  .lightbox.show{ display:flex; }
+  .lightbox img{
+    max-width:100%; max-height:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,0.6);
+    border-radius:4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>拼图工坊</h1>
+      <div class="sub">上传一张图片 · 自动切成锯齿拼图块 · 拖动重组</div>
+    </div>
+    <div class="sub" id="img-name">尚未选择图片</div>
+  </header>
+
+  <div class="toolbar">
+    <label class="upload-btn" for="file-input">📁 选择图片</label>
+    <input type="file" id="file-input" accept="image/*">
+
+    <label>难度</label>
+    <select id="difficulty">
+      <option value="3x3">入门 · 3×3（9 块）</option>
+      <option value="4x3" selected>轻松 · 4×3（12 块）</option>
+      <option value="5x4">普通 · 5×4（20 块）</option>
+      <option value="7x5">进阶 · 7×5（35 块）</option>
+      <option value="10x7">硬核 · 10×7（70 块）</option>
+    </select>
+
+    <button id="regen-btn" class="primary" disabled>重新打散</button>
+    <button id="peek-btn" disabled>眯眼偷看原图</button>
+
+    <div class="spacer"></div>
+    <div class="stat">⏱ <b id="timer">00:00</b></div>
+    <div class="stat">🧩 <b id="progress">0 / 0</b></div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="stage-wrap">
+        <div id="puzzle-canvas"></div>
+        <div class="empty-state" id="empty-state">
+          <div class="icon">🖼️</div>
+          <div>还没有图片。选一张你喜欢的照片，工坊会自动帮你切成拼图。</div>
+          <div class="drop">支持任意常见图片格式，建议横向、细节丰富的图片效果更好</div>
+        </div>
+        <div class="solved-banner" id="solved-banner">🎉 拼好啦！用时 <span id="solved-time"></span></div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="pin-card">
+        <h3>原图对照</h3>
+        <div class="frame" id="ref-frame">
+          <img id="ref-img" alt="原图参考" style="display:none;">
+        </div>
+        <div class="cap" id="ref-cap">上传图片后显示</div>
+      </div>
+      <div class="tips">
+        <h3>小提示</h3>
+        <ul>
+          <li>拖动零散的拼图块，靠近正确位置会自动吸附</li>
+          <li>点左侧原图可放大查看细节</li>
+          <li>难度越高，块数越多，边缘越细碎</li>
+          <li>建议在电脑或平板的大屏幕上体验，方便同时看清全部散块</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <img id="lightbox-img" alt="原图放大">
+</div>
+
+<script>
+(function(){
+  const fileInput   = document.getElementById('file-input');
+  const difficulty  = document.getElementById('difficulty');
+  const regenBtn    = document.getElementById('regen-btn');
+  const peekBtn     = document.getElementById('peek-btn');
+  const emptyState  = document.getElementById('empty-state');
+  const canvasHost  = document.getElementById('puzzle-canvas');
+  const refImg      = document.getElementById('ref-img');
+  const refCap      = document.getElementById('ref-cap');
+  const refFrame    = document.getElementById('ref-frame');
+  const imgNameEl   = document.getElementById('img-name');
+  const timerEl     = document.getElementById('timer');
+  const progressEl  = document.getElementById('progress');
+  const solvedBanner= document.getElementById('solved-banner');
+  const solvedTime  = document.getElementById('solved-time');
+  const lightbox    = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightbox-img');
+
+  let currentImage = null;
+  let canvas = null;
+  let timerHandle = null;
+  let seconds = 0;
+  let solved = false;
+  let totalPieces = 0;
+  let connectedCount = 0;
+
+  function parseDifficulty(val){
+    const [x, y] = val.split('x').map(Number);
+    return { cols: x, rows: y };
+  }
+
+  function fitStageSize(){
+    // 面向大屏：以舞台宽度为准，控制在合理范围内，图片区域按比例留出散块空间
+    const wrap = document.querySelector('.stage-wrap');
+    const available = Math.min(wrap.clientWidth - 40, 1100);
+    const width = Math.max(available, 640);
+    const height = Math.round(width * 0.62);
+    return { width, height };
+  }
+
+  function startTimer(){
+    stopTimer();
+    seconds = 0;
+    timerEl.textContent = '00:00';
+    timerHandle = setInterval(() => {
+      seconds++;
+      const m = String(Math.floor(seconds/60)).padStart(2,'0');
+      const s = String(seconds%60).padStart(2,'0');
+      timerEl.textContent = `${m}:${s}`;
+    }, 1000);
+  }
+  function stopTimer(){
+    if (timerHandle) clearInterval(timerHandle);
+    timerHandle = null;
+  }
+
+  function buildPuzzle(){
+    if (!currentImage) return;
+
+    solved = false;
+    solvedBanner.classList.remove('show');
+    connectedCount = 0;
+
+    canvasHost.innerHTML = '';
+    emptyState.style.display = 'none';
+
+    const { cols, rows } = parseDifficulty(difficulty.value);
+    const { width, height } = fitStageSize();
+    const pieceSize = Math.round(Math.min(width / cols, height / rows) * 0.92);
+
+    canvas = new headbreaker.Canvas('puzzle-canvas', {
+      width,
+      height,
+      pieceSize,
+      proximity: Math.round(pieceSize * 0.28),
+      borderFill: 10,
+      strokeWidth: 1.5,
+      lineSoftness: 0.16,
+      image: currentImage,
+      outline: new headbreaker.outline.Rounded(),
+      maxPiecesCount: { x: cols, y: rows }
+    });
+
+    canvas.adjustImagesToPuzzleHeight();
+    canvas.autogenerate({ insertsGenerator: headbreaker.generators.flipflop });
+    canvas.shuffle(0.72);
+    canvas.draw();
+
+    totalPieces = canvas.puzzle.pieces.length;
+    progressEl.textContent = `0 / ${totalPieces}`;
+
+    canvas.onConnect((_piece, figure, _target, targetFigure) => {
+      figure.shape.stroke('#e0bd7d');
+      targetFigure.shape.stroke('#e0bd7d');
+      canvas.redraw();
+      connectedCount++;
+      progressEl.textContent = `${Math.min(connectedCount, totalPieces)} / ${totalPieces}`;
+      setTimeout(() => {
+        figure.shape.stroke('black');
+        targetFigure.shape.stroke('black');
+        canvas.redraw();
+      }, 250);
+    });
+
+    canvas.attachSolvedValidator();
+    canvas.onValid(() => {
+      solved = true;
+      stopTimer();
+      progressEl.textContent = `${totalPieces} / ${totalPieces}`;
+      const m = String(Math.floor(seconds/60)).padStart(2,'0');
+      const s = String(seconds%60).padStart(2,'0');
+      solvedTime.textContent = `${m}:${s}`;
+      solvedBanner.classList.add('show');
+    });
+
+    startTimer();
+    regenBtn.disabled = false;
+    peekBtn.disabled = false;
+  }
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        currentImage = img;
+        refImg.src = ev.target.result;
+        refImg.style.display = 'block';
+        refCap.textContent = file.name;
+        imgNameEl.textContent = file.name;
+        buildPuzzle();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  regenBtn.addEventListener('click', buildPuzzle);
+  difficulty.addEventListener('change', () => { if (currentImage) buildPuzzle(); });
+
+  // “眯眼偷看原图”：按住临时半透明覆盖原图，松开恢复拼图视图
+  peekBtn.addEventListener('mousedown', showPeekOverlay);
+  peekBtn.addEventListener('touchstart', showPeekOverlay);
+  peekBtn.addEventListener('mouseup', hidePeekOverlay);
+  peekBtn.addEventListener('mouseleave', hidePeekOverlay);
+  peekBtn.addEventListener('touchend', hidePeekOverlay);
+
+  let peekEl = null;
+  function showPeekOverlay(){
+    if (!currentImage || peekEl) return;
+    const wrap = document.querySelector('.stage-wrap');
+    peekEl = document.createElement('div');
+    peekEl.style.position = 'absolute';
+    peekEl.style.inset = '14px';
+    peekEl.style.borderRadius = '6px';
+    peekEl.style.background = `url(${currentImage.src}) center/contain no-repeat`;
+    peekEl.style.opacity = '0.9';
+    peekEl.style.zIndex = '4';
+    wrap.appendChild(peekEl);
+  }
+  function hidePeekOverlay(){
+    if (peekEl){ peekEl.remove(); peekEl = null; }
+  }
+
+  refFrame.addEventListener('click', () => {
+    if (!currentImage) return;
+    lightboxImg.src = currentImage.src;
+    lightbox.classList.add('show');
+  });
+  lightbox.addEventListener('click', () => lightbox.classList.remove('show'));
+
+  window.addEventListener('resize', () => {
+    clearTimeout(window.__resizeT);
+    window.__resizeT = setTimeout(() => {
+      if (currentImage && canvas) buildPuzzle();
+    }, 400);
+  });
+})();
+</script>
+</body>
+</html>
