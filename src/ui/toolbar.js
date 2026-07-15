@@ -1,4 +1,4 @@
-import { DIFFICULTIES, DEFAULT_DIFFICULTY, parseDifficulty } from '../config.js';
+import { DIFFICULTIES, DEFAULT_DIFFICULTY, parseDifficulty, DEFAULT_HINT_MODE } from '../config.js';
 import { loadImageFromFile } from '../utils/image-loader.js';
 import { formatTime } from '../utils/format.js';
 
@@ -11,11 +11,13 @@ export function initToolbar(bus) {
   const difficultySelect = document.getElementById('difficulty');
   const regenBtn = document.getElementById('regen-btn');
   const peekBtn = document.getElementById('peek-btn');
+  const hintBtn = document.getElementById('hint-btn');
   const timerEl = document.getElementById('timer');
   const progressEl = document.getElementById('progress');
   const imgNameEl = document.getElementById('img-name');
 
   let totalPieces = 0;
+  let hintOn = DEFAULT_HINT_MODE;
 
   // 难度选项由配置生成，HTML 里不写死
   difficultySelect.innerHTML = DIFFICULTIES.map(
@@ -38,6 +40,14 @@ export function initToolbar(bus) {
   difficultySelect.addEventListener('change', () => bus.emit('difficulty:changed'));
   regenBtn.addEventListener('click', () => bus.emit('puzzle:rebuild-requested'));
 
+  hintBtn.addEventListener('click', () => {
+    hintOn = !hintOn;
+    hintBtn.textContent = `💡 Hints: ${hintOn ? 'On' : 'Off'}`;
+    hintBtn.classList.toggle('on', hintOn);
+    hintBtn.setAttribute('aria-pressed', String(hintOn));
+    bus.emit('hint:changed', hintOn);
+  });
+
   // 按住偷看，松开恢复
   peekBtn.addEventListener('mousedown', () => bus.emit('peek:pressed'));
   peekBtn.addEventListener('touchstart', () => bus.emit('peek:pressed'));
@@ -50,6 +60,7 @@ export function initToolbar(bus) {
     progressEl.textContent = `0 / ${total}`;
     regenBtn.disabled = false;
     peekBtn.disabled = false;
+    hintBtn.disabled = false;
   });
   bus.on('puzzle:progress', ({ connected, total }) => {
     progressEl.textContent = `${connected} / ${total}`;

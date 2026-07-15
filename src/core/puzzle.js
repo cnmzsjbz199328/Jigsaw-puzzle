@@ -1,101 +1,159 @@
 import headbreaker from 'headbreaker';
-import { PUZZLE } from '../config.js';
+import Konva from 'konva';
+import { PUZZLE, LAYOUT, TRAY, DEFAULT_HINT_MODE } from '../config.js';
+import { computeLayout } from './layout.js';
+import { TrayController } from './tray-controller.js';
 
 /**
- * headbreaker 引擎的封装层。
- * 对外只暴露 build()，内部把引擎回调翻译成总线事件，
- * UI 层不需要知道 headbreaker 的存在。
+ * headbreaker 引擎的封装层。对外只暴露 build() 与 setHintMode()，
+ * 内部把引擎回调翻译成总线事件，并负责：
+ *   - 分区布局（左拼图区 + 右两列托盘），托盘交互委托给 TrayController；
+ *   - 提示模式：拼对的相邻块之间缝隙自动消失（描边转透明）。
  */
 export class PuzzleController {
   #containerId;
   #bus;
   #canvas = null;
-  #connected = 0;
-  #total = 0;
-  #solved = false;
+  #tray = null;
+  #layer = null;
+  #hintMode = DEFAULT_HINT_MODE;
 
-  /**
-   * @param {{ containerId: string, bus: ReturnType<import('./event-bus.js').createEventBus> }} deps
-   */
   constructor({ containerId, bus }) {
     this.#containerId = containerId;
     this.#bus = bus;
   }
 
+  /** 切换提示模式，并立即重刷所有拼图块描边 */
+  setHintMode(on) {
+    this.#hintMode = on;
+    if (this.#canvas) {
+      this.#canvas.puzzle.pieces.forEach((p) => this.#applyStroke(p));
+      this.#canvas.redraw();
+    }
+  }
+
   /**
-   * 生成一局新拼图（旧的会被整体丢弃重建）。
+   * 生成一局新拼图（旧的整体丢弃重建）。
    * @param {{ image: HTMLImageElement, cols: number, rows: number, width: number, height: number }} options
    */
   build({ image, cols, rows, width, height }) {
-    const host = document.getElementById(this.#containerId);
-    host.innerHTML = '';
-    this.#connected = 0;
-    this.#solved = false;
+    if (this.#tray) this.#tray.destroy();
+    document.getElementById(this.#containerId).innerHTML = '';
 
-    // 打散后是一个 cols×rows 的散块网格：块间留 3×proximity 的间距，
-    // 四周各留半块余量给锯齿。反推出恰好铺满画布、互不重叠的块尺寸。
-    const padRatio = 3 * PUZZLE.proximityRatio;
-    const pieceSize = Math.floor(Math.min(
-      width / (cols + 1 + padRatio * (cols - 1)),
-      height / (rows + 1 + padRatio * (rows - 1))
-    ));
+    const layout = computeLayout({ width, height, cols, rows }, { LAYOUT, TRAY });
+    const d = layout.pieceSize;
 
     this.#canvas = new headbreaker.Canvas(this.#containerId, {
       width,
       height,
-      pieceSize,
-      proximity: Math.round(pieceSize * PUZZLE.proximityRatio),
+      pieceSize: d,
+      proximity: Math.round(d * PUZZLE.proximityRatio),
       borderFill: PUZZLE.borderFill,
       strokeWidth: PUZZLE.strokeWidth,
       lineSoftness: PUZZLE.lineSoftness,
       image,
-      // npm 引入没有全局 window.headbreaker，必须显式指定渲染器
+      preventOffstageDrag: true, // 防止拼图块被拖出画布丢失
       painter: new headbreaker.painters.Konva(),
       outline: new headbreaker.outline.Rounded(),
       maxPiecesCount: { x: cols, y: rows },
     });
 
     this.#canvas.adjustImagesToPuzzleHeight();
-    // 不传块数的话 autogenerate 默认切 5×5，难度必须显式传入
     this.#canvas.autogenerate({
       horizontalPiecesCount: cols,
       verticalPiecesCount: rows,
       insertsGenerator: headbreaker.generators.flipflop,
     });
-    // shuffleGrid：散块摆成带间距的网格并随机置换，互不重叠
-    this.#canvas.shuffleGrid(PUZZLE.shuffleFactor);
+
+    this.#layer = this.#canvas.puzzle.pieces[0]
+      ? this.#canvas.getFigure(this.#canvas.puzzle.pieces[0]).group.getLayer()
+      : this.#canvas['__konvaLayer__'];
+
+    this.#drawRegions(layout);
+
+    // 托盘接管全部散块（内部会把它们排进右侧两列并刷新一次）
+    this.#tray = new TrayController({ canvas: this.#canvas, layer: this.#layer, layout });
+    this.#tray.reset(this.#canvas.puzzle.pieces);
+
+    this.#canvas.puzzle.pieces.forEach((p) => this.#applyStroke(p));
     this.#canvas.draw();
 
-    this.#total = this.#canvas.puzzle.pieces.length;
-
-    this.#canvas.onConnect((_piece, figure, _target, targetFigure) => {
-      this.#flashConnection(figure, targetFigure);
-      this.#connected += 1;
-      this.#bus.emit('puzzle:progress', {
-        connected: Math.min(this.#connected, this.#total),
-        total: this.#total,
-      });
-    });
-
-    this.#canvas.attachSolvedValidator();
-    this.#canvas.onValid(() => {
-      if (this.#solved) return;
-      this.#solved = true;
-      this.#bus.emit('puzzle:solved');
-    });
-
-    this.#bus.emit('puzzle:created', { totalPieces: this.#total });
+    this.#wireEvents();
+    this.#emitProgress();
+    this.#bus.emit('puzzle:created', { totalPieces: this.#canvas.puzzle.pieces.length });
   }
 
-  /** 吸附成功时给两块拼图描一圈黄铜色高光，短暂后恢复 */
-  #flashConnection(figure, targetFigure) {
+  // ---- 事件接线 ----
+
+  #wireEvents() {
+    this.#canvas.onConnect((piece, figure, target, targetFigure) => {
+      if (this.#hintMode) this.#flashConnection(piece, figure, target, targetFigure);
+      this.#emitProgress();
+    });
+    this.#canvas.onDisconnect((piece, _f, target) => {
+      this.#applyStroke(piece);
+      this.#applyStroke(target);
+      this.#canvas.redraw();
+      this.#emitProgress();
+    });
+    // 拖拽结束后由托盘重算「谁还在托盘」并重排（事件冒泡到 layer）
+    this.#layer.on('dragend', () => this.#tray.handleDragEnd());
+
+    this.#canvas.attachSolvedValidator();
+    this.#canvas.onValid(() => this.#bus.emit('puzzle:solved'));
+  }
+
+  #emitProgress() {
+    const pieces = this.#canvas.puzzle.pieces;
+    const connected = pieces.filter((p) => p.connected).length;
+    this.#bus.emit('puzzle:progress', { connected, total: pieces.length });
+  }
+
+  // ---- 提示模式：缝隙显隐 ----
+
+  /** 按「模式 + 是否已连接」决定单块描边颜色 */
+  #applyStroke(piece) {
+    const merged = this.#hintMode && piece.connected;
+    this.#canvas.getFigure(piece).shape.stroke(merged ? PUZZLE.mergedColor : PUZZLE.seamColor);
+  }
+
+  /** 吸附瞬间高亮，短暂后按当前状态收敛（连接后缝隙消失） */
+  #flashConnection(piece, figure, target, targetFigure) {
     figure.shape.stroke(PUZZLE.connectFlashColor);
     targetFigure.shape.stroke(PUZZLE.connectFlashColor);
     this.#canvas.redraw();
     setTimeout(() => {
-      figure.shape.stroke('black');
-      targetFigure.shape.stroke('black');
+      this.#applyStroke(piece);
+      this.#applyStroke(target);
       this.#canvas.redraw();
     }, PUZZLE.connectFlashMs);
+  }
+
+  // ---- 分区背景（目标框 + 托盘底板，画在拼图块下方） ----
+
+  #drawRegions(layout) {
+    const panel = new Konva.Rect({
+      x: layout.trayRegion.x,
+      y: layout.trayRegion.y,
+      width: layout.trayRegion.w,
+      height: layout.trayRegion.h,
+      fill: TRAY.panelColor,
+      listening: false,
+    });
+    const frame = new Konva.Rect({
+      x: layout.targetFrame.x,
+      y: layout.targetFrame.y,
+      width: layout.targetFrame.w,
+      height: layout.targetFrame.h,
+      stroke: TRAY.frameColor,
+      strokeWidth: 2,
+      dash: [10, 8],
+      cornerRadius: 6,
+      listening: false,
+    });
+    this.#layer.add(panel);
+    this.#layer.add(frame);
+    panel.moveToBottom();
+    frame.moveToBottom();
   }
 }

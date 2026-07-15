@@ -42,6 +42,7 @@ bus.on('puzzle:solved', () => {
   timer.stop();
   bus.emit('game:finished', { seconds: timer.seconds });
 });
+bus.on('hint:changed', (on) => puzzle.setHintMode(on));
 
 function rebuild() {
   if (!state.image) return;

@@ -42,6 +42,7 @@
 }
 .upload-btn{ background:var(--yellow); }
 .toolbar button.primary{ background:var(--pink); color:#fff; }
+.toolbar button.toggle.on{ background:var(--mint); }
 .toolbar button:disabled{
   opacity:0.4;
   cursor:not-allowed;

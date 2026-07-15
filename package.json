@@ -11,7 +11,8 @@
     "deploy": "vite build && wrangler deploy"
   },
   "dependencies": {
-    "headbreaker": "^3.0.0"
+    "headbreaker": "^3.0.0",
+    "konva": "^6.0.0"
   },
   "devDependencies": {
     "vite": "^6.0.0"
