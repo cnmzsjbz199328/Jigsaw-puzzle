@@ -44,19 +44,26 @@ bus.on('puzzle:solved', () => {
 });
 bus.on('hint:changed', (on) => puzzle.setHintMode(on));
 
+let lastBuildWidth = 0;
+
 function rebuild() {
   if (!state.image) return;
   const { cols, rows } = toolbar.getDifficulty();
   const { width, height } = stage.getStageBounds();
+  lastBuildWidth = width;
   puzzle.build({ image: state.image, cols, rows, width, height });
   timer.restart();
 }
 
-// 窗口尺寸变化后重建拼图（防抖；会丢弃当前进度，与原版行为一致）
+// 窗口尺寸变化后重建拼图（防抖；会丢弃当前进度，与原版行为一致）。
+// 画布尺寸只由容器宽度决定：宽度没变就跳过——移动端滚动时地址栏伸缩
+// 只改高度，若不跳过会在游戏中途（甚至拖拽中途）整局重建。
 let resizeTimer = null;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    if (state.image) rebuild();
+    if (!state.image) return;
+    if (stage.getStageBounds().width === lastBuildWidth) return;
+    rebuild();
   }, STAGE.resizeDebounceMs);
 });

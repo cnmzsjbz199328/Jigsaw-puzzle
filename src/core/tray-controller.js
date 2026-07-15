@@ -243,7 +243,8 @@ export class TrayController {
       this.scrollBy(-(t.clientY - this.#lastPanY));
       this.#lastPanY = t.clientY;
     }
-    // 'drag' 模式交给 Konva 处理拖拽，这里不插手
+    // 'drag' 模式拖拽交给 Konva，但要阻止浏览器把手势拿去滚页面
+    if (this.#touchMode === 'drag') e.preventDefault();
   }
 
   #onTouchEnd() {

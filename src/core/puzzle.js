@@ -38,6 +38,13 @@ export class PuzzleController {
    */
   build({ image, cols, rows, width, height }) {
     if (this.#tray) this.#tray.destroy();
+    // 若重建发生在拖拽进行中（如旋转屏幕），先终止拖拽再销毁旧 stage，
+    // 避免悬空的拖拽状态把新画布搞乱
+    if (Konva.DD && Konva.DD.node) Konva.DD.node.stopDrag();
+    if (this.#layer) {
+      this.#layer.getStage().destroy();
+      this.#layer = null;
+    }
     document.getElementById(this.#containerId).innerHTML = '';
 
     const layout = computeLayout({ width, height, cols, rows }, { LAYOUT, TRAY });
@@ -52,6 +59,7 @@ export class PuzzleController {
       strokeWidth: PUZZLE.strokeWidth,
       lineSoftness: PUZZLE.lineSoftness,
       image,
+      fixed: true, // 舞台本身不可拖拽——否则触摸未 arm 的托盘块会拖动整个图层
       preventOffstageDrag: true, // 防止拼图块被拖出画布丢失
       painter: new headbreaker.painters.Konva(),
       outline: new headbreaker.outline.Rounded(),
@@ -96,8 +104,15 @@ export class PuzzleController {
       this.#canvas.redraw();
       this.#emitProgress();
     });
-    // 拖拽结束后由托盘重算「谁还在托盘」并重排（事件冒泡到 layer）
-    this.#layer.on('dragend', () => this.#tray.handleDragEnd());
+    // 拖拽结束后由托盘重算「谁还在托盘」并重排（事件冒泡到 layer）。
+    // 必须推迟到 dragend 派发完成之后：dragend 处理中同步对刚放下的块调
+    // draggable(false) 会让 Konva 再次 stopDrag → 再发 dragend，无限递归栈溢出
+    this.#layer.on('dragend', () => {
+      const tray = this.#tray;
+      setTimeout(() => {
+        if (tray === this.#tray) tray.handleDragEnd();
+      }, 0);
+    });
 
     this.#canvas.attachSolvedValidator();
     this.#canvas.onValid(() => this.#bus.emit('puzzle:solved'));

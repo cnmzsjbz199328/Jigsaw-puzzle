@@ -11,7 +11,9 @@
   justify-content:center;
   overflow:hidden;
 }
-#puzzle-canvas{ margin:0 auto; }
+/* 触屏上画布内手势全归拼图（拖块/托盘滚动），禁止浏览器拿去滚页面，
+   否则拖拽中途会被 touchcancel 打断、块卡在半路 */
+#puzzle-canvas{ margin:0 auto; touch-action:none; }
 #puzzle-canvas canvas{ border-radius:10px; }
 
 .empty-state{
