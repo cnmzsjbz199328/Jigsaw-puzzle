@@ -8,9 +8,11 @@
   display:grid;
   grid-template-columns:minmax(0,1fr) 300px;
   gap:28px;
-  align-items:start;
+  align-items:stretch; /* 两栏等高，底边共享同一条基准线 */
 }
+.layout > div:first-child{ display:flex; }
+.layout > div:first-child > .stage-wrap{ flex:1; }
 @media (max-width:960px){
   .layout{ grid-template-columns:1fr; }
-  .sidebar{ position:static !important; order:-1; }
+  .sidebar{ order:-1; }
 }

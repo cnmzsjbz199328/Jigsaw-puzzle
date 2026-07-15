@@ -1,26 +1,13 @@
 .toolbar{
   display:flex;
   flex-direction:column;
-  gap:12px;
+  gap:10px;
   align-items:stretch;
   background:var(--paper);
   border:var(--card-border);
   border-radius:var(--radius-sm);
   box-shadow:var(--card-shadow-sm);
-  padding:16px;
-  margin-bottom:20px;
-}
-.toolbar .field{
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-}
-.toolbar label{
-  font-size:12px;
-  font-weight:800;
-  text-transform:uppercase;
-  letter-spacing:0.08em;
-  color:var(--ink-soft);
+  padding:14px;
 }
 
 .toolbar select, .toolbar button, .upload-btn{
@@ -47,6 +34,26 @@
   transform:translate(2px,2px);
   box-shadow:1px 1px 0 var(--ink);
 }
+/* 次要控件（难度、偷看、提示开关）小一号，突出上传/重开两个主按钮 */
+.toolbar select, .toolbar .btn-row button{
+  font-size:13px;
+  padding:8px 12px;
+  border-width:2px;
+  box-shadow:2px 2px 0 var(--ink);
+}
+.toolbar select:hover, .toolbar .btn-row button:hover:not(:disabled){
+  box-shadow:4px 4px 0 var(--ink);
+}
+
+.toolbar .btn-row{
+  display:flex;
+  gap:10px;
+}
+.toolbar .btn-row button{
+  flex:1;
+  min-width:0;
+}
+
 .upload-btn{ background:var(--yellow); }
 .toolbar button.primary{ background:var(--pink); color:#fff; }
 .toolbar button.toggle.on{ background:var(--mint); }
@@ -63,14 +70,14 @@
 }
 .toolbar .stat{
   flex:1;
-  font-size:14px;
+  font-size:13px;
   font-weight:800;
   display:flex;
   gap:6px;
   align-items:center;
   justify-content:center;
-  padding:7px 12px;
-  border:2.5px solid var(--ink);
+  padding:6px 10px;
+  border:2px solid var(--ink);
   border-radius:999px;
 }
 .toolbar .stat b{ font-variant-numeric:tabular-nums; }
